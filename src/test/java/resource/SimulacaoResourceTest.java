@@ -85,4 +85,48 @@ public class SimulacaoResourceTest {
                 .statusCode(400); // Valida se a API respondeu com Status 400 Bad Request (Requisição Inválida)
         // Isso prova que a barreira de segurança que criamos no Service funcionou!
     }
+
+    @Test
+    public void testConsultarSimulacaoExistenteComSucesso() {
+        // Primeiro, fazemos um POST para garantir que existe um dado ID 1 no banco H2 embutido
+        String payload = """
+        {
+          "valorInicial": 5000.00,
+          "taxaJurosMensal": 1.5,
+          "prazoMeses": 6,
+          "tipo": "INVESTIMENTO",
+          "sistemaAmortizacao": "NENHUM"
+        }
+        """;
+
+        int idGerado = given()
+                .contentType(ContentType.JSON)
+                .body(payload)
+                .when()
+                .post("/api/simulacoes")
+                .then()
+                .statusCode(201)
+                .extract()
+                .path("id");
+
+        // Agora, testamos o requisito 3.2: Consultar o ID gerado usando o método GET
+        given()
+                .when()
+                .get("/api/simulacoes/" + idGerado)
+                .then()
+                .statusCode(200) // 200 OK significa que a consulta deu certo!
+                .body("id", is(idGerado))
+                .body("valorInicial", is(5000.00F))
+                .body("memoriaCalculo", notNullValue()); // Garante que a lista detalhada veio junto
+    }
+
+    @Test
+    public void testConsultarSimulacaoNaoEncontrada() {
+        // Testa o caso de borda do edital: ID inexistente deve retornar 404 Not Found
+        given()
+                .when()
+                .get("/api/simulacoes/999999")
+                .then()
+                .statusCode(404);
+    }
 }
